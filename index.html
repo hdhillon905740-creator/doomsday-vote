@@ -92,6 +92,16 @@ footer{color:var(--muted);font-size:12px;text-align:center}
 .submit{width:100%;min-height:56px;font-size:18px}
 .btn:disabled{opacity:.45;cursor:not-allowed}
 </style>
+<style>
+[hidden]{display:none!important}
+.done{align-items:center;text-align:center;padding:28px 16px 20px;gap:16px}
+.tick{width:84px;height:84px;border-radius:50%;background:var(--brass);color:#14110a;display:grid;place-items:center;flex:none}
+.done h2{font-size:clamp(36px,11vw,52px);line-height:.95;max-width:100%;overflow-wrap:anywhere}
+.done h2:focus{outline:none}
+.summary{align-self:stretch;display:flex;flex-direction:column;gap:8px;text-align:left}
+.done .btn{align-self:stretch}
+.note.error{color:#ff8a7a;background:rgba(224,72,56,.16);border:1px solid #e04838;border-radius:10px;padding:12px;font-weight:700;font-size:15px;text-align:center}
+</style>
 </head>
 <body>
 <main class="wrap">
@@ -113,6 +123,13 @@ footer{color:var(--muted);font-size:12px;text-align:center}
 
 <button class="btn primary submit" id="submit" type="button" disabled>Submit</button>
 <p class="note" id="note" role="status"></p>
+
+<section class="card done" id="done" aria-labelledby="doneTitle" hidden>
+  <div class="tick" aria-hidden="true"><svg width="46" height="46" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12.5l5 5L20 6.5"/></svg></div>
+  <h2 id="doneTitle" tabindex="-1"></h2>
+  <div class="summary" id="summary"></div>
+  <button class="btn" id="change" type="button">Change my answer</button>
+</section>
 
 </main>
 
@@ -170,18 +187,50 @@ footer{color:var(--muted);font-size:12px;text-align:center}
   if(window.supabase&&window.SUPABASE_URL&&window.SUPABASE_ANON_KEY){
     db=window.supabase.createClient(window.SUPABASE_URL,window.SUPABASE_ANON_KEY,{auth:{persistSession:false}});
   }
+  function fillSummary(box,v){
+    var any=false;
+    DAYS.forEach(function(d){
+      var times=BANDS.filter(function(b){return v[d.k.toLowerCase()].indexOf(b.k)>-1}).map(function(b){return b.label});
+      if(times.length){any=true; box.appendChild(row(d.label+" "+d.date,times.join(", ")))}
+    });
+    if(!any)box.appendChild(row("No times marked","You can't make any of these days"));
+  }
+  /* the form is every part of the page between the header and the confirmation */
+  var formParts=Array.from(document.querySelectorAll("main > :not(.hero):not(.done)"));
+  function row(label,value){
+    var r=document.createElement("div"); r.className="pick";
+    var b=document.createElement("b"); b.textContent=label;
+    var s=document.createElement("span"); s.textContent=value;
+    r.appendChild(b); r.appendChild(s); return r;
+  }
+  function showForm(show){
+    formParts.forEach(function(n){n.hidden=!show});
+    $("done").hidden=show;
+    window.scrollTo(0,0);
+  }
+  function showDone(v){
+    $("doneTitle").textContent="You're in, "+v.name;
+    var box=$("summary"); box.textContent="";
+    fillSummary(box,v);
+    showForm(false);
+    $("doneTitle").focus();
+  }
+  $("change").addEventListener("click",function(){showForm(true)});
+
   submitEl.addEventListener("click",async function(){
     var v=currentVote(); if(!v.name||saving)return;
     var note=$("note");
-    if(!db){note.textContent="Voting isn't connected yet. Try again later.";return;}
-    saving=true; sync(); note.textContent="Saving\u2026";
+    if(!db){note.className="note error"; note.textContent="Your vote didn't save: voting isn't connected. Please try again later.";return;}
+    saving=true; sync(); note.className="note"; note.textContent="Saving\u2026";
     try{
       var res=await db.from("votes").insert(v);
       if(res.error)throw res.error;
-      note.textContent="You're in, "+v.name+".";
+      note.textContent="";
+      showDone(v);
     }catch(e){
       console.error(e);
-      note.textContent="That didn't save. Check your connection and tap Submit again.";
+      note.className="note error";
+      note.textContent="Your vote didn't save. Please try again.";
     }
     saving=false; sync();
   });

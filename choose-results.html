@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>Doomsday screen results</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@700;900&family=DM+Sans:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  /* layout idea: single phone-width column, poster header, steps stacked, organiser tally at the bottom */
+  --bg:#0b0e0a;
+  --panel:#141910;
+  --line:#2b3526;
+  --ink:#efeddf;
+  --muted:#9aa492;
+  --brass:#d9ad4c;
+  --green:#7fae68;
+  --display:"Big Shoulders Display","Impact","Arial Narrow",sans-serif;
+  --body:"DM Sans",system-ui,-apple-system,"Segoe UI",sans-serif;
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font-family:var(--body);font-size:16px;line-height:1.45;-webkit-text-size-adjust:100%;
+  background-image:radial-gradient(900px 420px at 50% -120px,rgba(127,174,104,.22),transparent 70%)}
+h1,h2,h3{font-family:var(--display);font-weight:900;text-transform:uppercase;letter-spacing:.02em;margin:0;text-wrap:balance}
+button,input,textarea{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--brass);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+.wrap{max-width:560px;margin:0 auto;padding:28px 16px 64px;display:flex;flex-direction:column;gap:20px}
+</style>
+
+<style>
+.hero{display:flex;flex-direction:column;gap:6px;padding:8px 0 4px}
+.kicker{font-size:13px;letter-spacing:.18em;text-transform:uppercase;color:var(--green);font-weight:700}
+.hero h1{font-size:clamp(46px,15vw,76px);line-height:.88;color:var(--ink)}
+.hero h1 span{color:var(--brass)}
+.hero p{margin:6px 0 0;color:var(--muted);max-width:42ch}
+.count{display:inline-flex;align-self:flex-start;margin-top:10px;padding:6px 12px;border:1px solid var(--brass);border-radius:999px;color:var(--brass);font-size:13px;font-weight:700;letter-spacing:.06em;text-transform:uppercase}
+</style>
+
+<style>
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px;display:flex;flex-direction:column;gap:14px}
+.step{display:flex;align-items:center;gap:10px}
+.step b{display:grid;place-items:center;width:28px;height:28px;border-radius:50%;background:var(--brass);color:#14110a;font-weight:700;font-size:14px;flex:none}
+.step h2{font-size:24px}
+.name{width:100%;padding:14px;border-radius:10px;border:1px solid var(--line);background:#0e120b;font-size:17px}
+.name::placeholder{color:#6a7463}
+.hint{margin:0;color:var(--muted);font-size:14px}
+.day{display:flex;flex-direction:column;gap:10px;padding-top:12px;border-top:1px solid var(--line)}
+.day:first-of-type{border-top:0;padding-top:0}
+.dayhead{display:flex;align-items:baseline;justify-content:space-between;gap:8px}
+.dayhead h3{font-size:26px}
+.dayhead span{color:var(--muted);font-size:14px}
+.chips{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.chip{min-height:48px;padding:8px 4px;border-radius:10px;border:1px solid var(--line);background:#0e120b;color:var(--muted);font-weight:700;font-size:15px;cursor:pointer;transition:background .15s,border-color .15s,color .15s}
+.chip[aria-pressed="true"]{background:rgba(127,174,104,.22);border-color:var(--green);color:var(--ink)}
+.chip.all[aria-pressed="true"]{background:var(--brass);border-color:var(--brass);color:#14110a}
+.preview{margin:0;padding:12px;border-radius:10px;background:#0e120b;border:1px dashed var(--line);font-size:14px;color:var(--muted);overflow-wrap:anywhere;user-select:all}
+.actions{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:50px;padding:10px 14px;border-radius:12px;border:1px solid var(--line);background:#0e120b;font-weight:700;text-decoration:none;cursor:pointer;text-align:center}
+.btn.primary{background:var(--brass);border-color:var(--brass);color:#14110a}
+.btn.wa{background:#1f8f4f;border-color:#1f8f4f;color:#fff}
+.note{min-height:20px;margin:0;font-size:14px;color:var(--green)}
+</style>
+
+<style>
+.org{border-color:var(--brass)}
+.org textarea{width:100%;min-height:120px;padding:12px;border-radius:10px;border:1px solid var(--line);background:#0e120b;font-size:14px;resize:vertical}
+.who{margin:0;font-size:14px;color:var(--muted);overflow-wrap:anywhere}
+.grid{display:grid;grid-template-columns:78px repeat(3,1fr);gap:6px;align-items:stretch}
+.gh{font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);text-align:center;padding:4px 0;font-weight:700}
+.gd{display:flex;flex-direction:column;justify-content:center;font-family:var(--display);font-weight:900;font-size:24px;line-height:1;text-transform:uppercase}
+.gd small{font-family:var(--body);font-weight:400;font-size:12px;color:var(--muted);text-transform:none}
+.cell{min-height:64px;border-radius:10px;border:1px solid var(--line);cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;background:#0e120b}
+.cell strong{font-family:var(--display);font-size:28px;line-height:1}
+.cell small{font-size:11px;color:var(--muted)}
+.cell.everyone{border-color:var(--brass);box-shadow:0 0 0 1px var(--brass) inset}
+.cell[aria-pressed="true"]{outline:2px solid var(--ink);outline-offset:1px}
+.best{display:flex;flex-direction:column;gap:8px}
+.best h3{font-size:22px;color:var(--brass)}
+.pick{display:flex;justify-content:space-between;gap:10px;padding:10px 12px;border-radius:10px;background:#0e120b;border:1px solid var(--line)}
+.pick b{font-weight:700}
+.pick span{color:var(--muted);font-size:14px;text-align:right}
+.detail{padding:12px;border-radius:10px;background:#0e120b;border:1px solid var(--line);font-size:14px;overflow-wrap:anywhere}
+.detail p{margin:0 0 4px}
+.empty{color:var(--muted);font-size:14px;margin:0}
+footer{color:var(--muted);font-size:12px;text-align:center}
+.submit{width:100%;min-height:56px;font-size:18px}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+</style>
+
+<style>
+.lead{font-size:34px;line-height:1;color:var(--brass)}
+.bar{display:flex;flex-direction:column;gap:6px}
+.barhead{display:flex;align-items:baseline;justify-content:space-between;gap:8px}
+.barhead h3{font-size:24px}
+.barhead strong{font-family:var(--display);font-size:28px;line-height:1}
+.track{height:16px;border-radius:999px;background:#0e120b;border:1px solid var(--line);overflow:hidden}
+.fill{height:100%;background:var(--brass)}
+.bar.either .fill{background:var(--green)}
+</style>
+</head>
+<body>
+<main class="wrap">
+
+<header class="hero">
+  <div class="kicker">Results</div>
+  <h1>Avengers <span>Doomsday</span></h1>
+  <p>Sunday 20 Dec, Romford</p>
+</header>
+
+<section class="card org" aria-labelledby="lead">
+  <h2 class="lead" id="lead" role="status">Loading…</h2>
+  <p class="who" id="who"></p>
+  <div id="bars" style="display:flex;flex-direction:column;gap:16px"></div>
+  <p class="note" id="note" role="status"></p>
+</section>
+
+</main>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js"></script>
+<script src="config.js"></script>
+<script>
+(function(){
+  var OPTIONS=[{k:"normal",label:"Normal"},{k:"epic",label:"Epic"},{k:"either",label:"Either"}];
+  var $=function(id){return document.getElementById(id)};
+  var lastJson="", loading=false, again=false;
+
+  function el(tag,cls,text){
+    var n=document.createElement(tag);
+    if(cls)n.className=cls;
+    if(text!==undefined)n.textContent=text;
+    return n;
+  }
+
+  /* rows arrive oldest first, so the last one per name (any case) wins */
+  function latest(rows){
+    var m=new Map();
+    rows.forEach(function(r){
+      var key=String(r.name).trim().toLowerCase();
+      m.delete(key); m.set(key,r);
+    });
+    return Array.from(m.values());
+  }
+
+  function render(people){
+    var n=people.length, names={normal:[],epic:[],either:[]};
+    people.forEach(function(p){if(names[p.choice])names[p.choice].push(p.name)});
+    var diff=names.epic.length-names.normal.length, flex=names.either.length;
+
+    $("lead").textContent=!n?"No votes yet":diff>0?"Epic leads by "+diff:diff<0?"Normal leads by "+(-diff):"It's a tie";
+    $("who").textContent=n+" replied"+(n?" \u00b7 "+flex+" flexible (happy with either)":"");
+
+    var bars=$("bars"); bars.textContent="";
+    OPTIONS.forEach(function(o){
+      var list=names[o.k];
+      var bar=el("div","bar "+o.k), top=el("div","barhead");
+      top.appendChild(el("h3","",o.label));
+      top.appendChild(el("strong","",String(list.length)));
+      var track=el("div","track"), fill=el("div","fill");
+      fill.style.width=(n?list.length/n*100:0)+"%";
+      track.appendChild(fill);
+      bar.appendChild(top); bar.appendChild(track);
+      bar.appendChild(el("p","who",list.join(", ")||"Nobody yet"));
+      bars.appendChild(bar);
+    });
+  }
+
+  if(!(window.supabase&&window.SUPABASE_URL&&window.SUPABASE_ANON_KEY)){
+    $("lead").textContent="Not connected";
+    return;
+  }
+  var db=window.supabase.createClient(window.SUPABASE_URL,window.SUPABASE_ANON_KEY,{auth:{persistSession:false}});
+
+  async function load(){
+    if(loading){again=true;return}
+    loading=true;
+    try{
+      var rows=[], from=0, page=1000;
+      for(;;){
+        var res=await db.from("screen_votes").select("id,created_at,name,choice")
+          .order("created_at",{ascending:true}).order("id",{ascending:true}).range(from,from+page-1);
+        if(res.error)throw res.error;
+        rows=rows.concat(res.data);
+        if(res.data.length<page)break;
+        from+=page;
+      }
+      var json=JSON.stringify(rows);
+      $("note").textContent="";
+      if(json!==lastJson){lastJson=json; render(latest(rows))}
+    }catch(e){
+      console.error(e);
+      if(!lastJson)$("lead").textContent="Can't load yet";
+      $("note").textContent="Couldn't load the votes. Retrying\u2026";
+    }
+    loading=false;
+    if(again){again=false; load()}
+  }
+
+  db.channel("screen_votes").on("postgres_changes",{event:"*",schema:"public",table:"screen_votes"},load).subscribe();
+  setInterval(load,5000);
+  load();
+})();
+</script>
+</body>
+</html>
