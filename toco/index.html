@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Toco Social vote</title>
+<meta name="claude:search" content="A one-page group availability poll for a social next week. Each person taps the days they can do, picks time bands (12-2, 12-4, 4-8, 8+) and enters a name. Green football-pitch styling with a bouncing football. Similar to a Doodle or When2meet scheduler.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@700;900&family=DM+Sans:wght@400;500;700&display=swap" rel="stylesheet">
@@ -73,6 +74,7 @@
 <script>
 (function(){
   var DAYS=[
+    {k:"wed_this",label:"This Wednesday",date:"23 Dec"},{k:"sun_this",label:"This Sunday",date:"27 Dec"},
     {k:"mon",label:"Monday",date:"28 Dec"},{k:"tue",label:"Tuesday",date:"29 Dec"},{k:"wed",label:"Wednesday",date:"30 Dec"},
     {k:"thu",label:"Thursday",date:"31 Dec"},{k:"fri",label:"Friday",date:"1 Jan"},{k:"sat",label:"Saturday",date:"2 Jan"},{k:"sun",label:"Sunday",date:"3 Jan"}];
   var BANDS=[{k:"12-2",label:"12-2pm"},{k:"12-4",label:"12-4pm"},{k:"4-8",label:"4-8pm"},{k:"8+",label:"8pm+"}];
