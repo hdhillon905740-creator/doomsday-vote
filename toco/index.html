@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Toco Social vote</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@700;900&family=DM+Sans:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="shared.css">
+<style>
+.day{display:flex;flex-direction:column;gap:10px}
+.daybtn{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:54px;padding:10px 14px;border-radius:12px;border:1px solid var(--line);background:var(--panel2);cursor:pointer;text-align:left}
+.daybtn h3{font-size:26px}
+.daybtn span{color:var(--muted);font-size:14px}
+.daybtn[aria-expanded="true"]{border-color:var(--lime);background:rgba(182,242,61,.12)}
+.daybtn .tag{font-weight:700;color:var(--lime)}
+.chips{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.chip{min-height:48px;padding:8px 4px;border-radius:10px;border:1px solid var(--line);background:var(--panel2);color:var(--muted);font-weight:700;font-size:15px;cursor:pointer;transition:background .15s,border-color .15s,color .15s}
+.chip[aria-pressed="true"]{background:rgba(182,242,61,.25);border-color:var(--lime);color:var(--ink)}
+.allchip{min-height:42px;border-radius:10px;border:1px solid var(--line);background:var(--panel2);color:var(--muted);font-weight:700;cursor:pointer}
+.allchip[aria-pressed="true"]{background:var(--gold);border-color:var(--gold);color:#241b00}
+.name{width:100%;padding:14px;border-radius:10px;border:1px solid var(--line);background:var(--panel2);font-size:17px}
+.name::placeholder{color:#74a07c}
+.submit{width:100%;min-height:56px;font-size:18px}
+.done{align-items:center;text-align:center;padding:28px 16px 20px;gap:16px}
+.tick{width:84px;height:84px;border-radius:50%;background:var(--lime);color:#0a2008;display:grid;place-items:center;flex:none}
+.done h2{font-size:clamp(36px,11vw,52px);line-height:.95;max-width:100%;overflow-wrap:anywhere}
+.done h2:focus{outline:none}
+.goal{font-family:var(--display);font-weight:900;font-size:30px;color:var(--gold);letter-spacing:.06em;animation:pop .6s ease-out 1}
+@keyframes pop{0%{transform:scale(.3);opacity:0}70%{transform:scale(1.25)}100%{transform:scale(1);opacity:1}}
+.summary{align-self:stretch;display:flex;flex-direction:column;gap:8px;text-align:left}
+.done .btn{align-self:stretch}
+.note.error{color:#ffb0a3;background:rgba(224,72,56,.18);border:1px solid #e04838;border-radius:10px;padding:12px;font-weight:700;font-size:15px;text-align:center}
+@media (max-width:380px){.chips{grid-template-columns:repeat(2,1fr)}}
+</style>
+</head>
+<body>
+<main class="wrap">
+
+<header class="hero">
+  <div class="kicker">Next week</div>
+  <h1>Toco <span>Social</span></h1>
+  <div class="pitchline" aria-hidden="true"><button class="ball" id="ball" type="button" tabindex="-1"><svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="18" fill="#fff" stroke="#111" stroke-width="2"/><polygon points="20,11 27,16 24,24 16,24 13,16" fill="#111"/><path d="M20 11V3M27 16l8-3M24 24l5 7M16 24l-5 7M13 16l-8-3" stroke="#111" stroke-width="2" fill="none"/></svg></button></div>
+</header>
+
+<section class="card" aria-labelledby="s1">
+  <div class="step"><b>1</b><h2 id="s1">What day do you prefer?</h2></div>
+  <p class="hint">Tap every day you could do, then pick your times. Leave a day alone if you can't.</p>
+  <div id="days" style="display:flex;flex-direction:column;gap:12px"></div>
+</section>
+
+<section class="card" aria-labelledby="s2">
+  <div class="step"><b>2</b><h2 id="s2">Your name</h2></div>
+  <input class="name" id="name" type="text" placeholder="Type your name" autocomplete="given-name" maxlength="24">
+</section>
+
+<button class="btn primary submit" id="submit" type="button" disabled>Submit</button>
+<p class="note" id="note" role="status"></p>
+
+<section class="card done" id="done" aria-labelledby="doneTitle" hidden>
+  <div class="goal" aria-hidden="true">GOOOAL!</div>
+  <div class="tick" aria-hidden="true"><svg width="46" height="46" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12.5l5 5L20 6.5"/></svg></div>
+  <h2 id="doneTitle" tabindex="-1"></h2>
+  <div class="summary" id="summary"></div>
+  <button class="btn" id="change" type="button">Change my answer</button>
+</section>
+
+</main>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js"></script>
+<script src="config.js"></script>
+<script>
+(function(){
+  var DAYS=[
+    {k:"mon",label:"Monday",date:"28 Dec"},{k:"tue",label:"Tuesday",date:"29 Dec"},{k:"wed",label:"Wednesday",date:"30 Dec"},
+    {k:"thu",label:"Thursday",date:"31 Dec"},{k:"fri",label:"Friday",date:"1 Jan"},{k:"sat",label:"Saturday",date:"2 Jan"},{k:"sun",label:"Sunday",date:"3 Jan"}];
+  var BANDS=[{k:"12-2",label:"12-2pm"},{k:"12-4",label:"12-4pm"},{k:"4-8",label:"4-8pm"},{k:"8+",label:"8pm+"}];
+  var state={}, open={}, refs={}, saving=false, db=null;
+  DAYS.forEach(function(d){state[d.k]=new Set(); open[d.k]=false});
+  var $=function(id){return document.getElementById(id)};
+  var nameEl=$("name"), submitEl=$("submit");
+
+  $("ball").addEventListener("click",function(){var b=$("ball");b.classList.remove("kick");void b.offsetWidth;b.classList.add("kick")});
+
+  var daysEl=$("days");
+  DAYS.forEach(function(d){
+    var wrap=document.createElement("div"); wrap.className="day";
+    var btn=document.createElement("button"); btn.type="button"; btn.className="daybtn"; btn.setAttribute("aria-expanded","false");
+    var h=document.createElement("h3"); h.textContent=d.label;
+    var right=document.createElement("span"); 
+    btn.appendChild(h); btn.appendChild(right);
+    var panel=document.createElement("div"); panel.style.cssText="display:flex;flex-direction:column;gap:8px"; panel.hidden=true;
+    var chips=document.createElement("div"); chips.className="chips";
+    refs[d.k]={btn:btn,right:right,panel:panel,chips:{}};
+    BANDS.forEach(function(b){
+      var c=document.createElement("button"); c.type="button"; c.className="chip"; c.textContent=b.label;
+      c.setAttribute("aria-pressed","false"); c.setAttribute("aria-label",d.label+" "+b.label);
+      c.addEventListener("click",function(){ if(state[d.k].has(b.k))state[d.k].delete(b.k); else state[d.k].add(b.k); sync(); });
+      chips.appendChild(c); refs[d.k].chips[b.k]=c;
+    });
+    var all=document.createElement("button"); all.type="button"; all.className="allchip"; all.textContent="Any time";
+    all.setAttribute("aria-pressed","false");
+    all.addEventListener("click",function(){
+      if(state[d.k].size===BANDS.length)state[d.k].clear(); else BANDS.forEach(function(b){state[d.k].add(b.k)});
+      sync();
+    });
+    refs[d.k].all=all;
+    panel.appendChild(chips); panel.appendChild(all);
+    btn.addEventListener("click",function(){ open[d.k]=!open[d.k]; if(!open[d.k])state[d.k].clear(); sync(); });
+    wrap.appendChild(btn); wrap.appendChild(panel); daysEl.appendChild(wrap);
+  });
+
+  function sync(){
+    DAYS.forEach(function(d){
+      var r=refs[d.k], n=state[d.k].size;
+      r.btn.setAttribute("aria-expanded",open[d.k]?"true":"false");
+      r.panel.hidden=!open[d.k];
+      r.right.className=n?"tag":""; r.right.textContent=n?(n+" time"+(n>1?"s":"")):d.date;
+      BANDS.forEach(function(b){r.chips[b.k].setAttribute("aria-pressed",state[d.k].has(b.k)?"true":"false")});
+      r.all.setAttribute("aria-pressed",n===BANDS.length?"true":"false");
+    });
+    submitEl.disabled=saving||!nameEl.value.trim();
+  }
+  nameEl.addEventListener("input",sync);
+
+  function currentVote(){
+    var v={name:nameEl.value.trim()};
+    DAYS.forEach(function(d){v[d.k]=BANDS.filter(function(b){return state[d.k].has(b.k)}).map(function(b){return b.k})});
+    return v;
+  }
+  if(window.supabase&&window.SUPABASE_URL&&window.SUPABASE_ANON_KEY){
+    db=window.supabase.createClient(window.SUPABASE_URL,window.SUPABASE_ANON_KEY,{auth:{persistSession:false}});
+  }
+  function row(label,value){
+    var r=document.createElement("div"); r.className="pick";
+    var b=document.createElement("b"); b.textContent=label;
+    var s=document.createElement("span"); s.textContent=value;
+    r.appendChild(b); r.appendChild(s); return r;
+  }
+  function fillSummary(box,v){
+    var any=false;
+    DAYS.forEach(function(d){
+      var t=BANDS.filter(function(b){return v[d.k].indexOf(b.k)>-1}).map(function(b){return b.label});
+      if(t.length){any=true; box.appendChild(row(d.label+" "+d.date,t.join(", ")))}
+    });
+    if(!any)box.appendChild(row("No times marked","You can't make any of these days"));
+  }
+  var formParts=Array.from(document.querySelectorAll("main > :not(.hero):not(.done)"));
+  function showForm(show){
+    formParts.forEach(function(n){n.hidden=!show});
+    $("done").hidden=show; window.scrollTo(0,0);
+  }
+  function showDone(v){
+    $("doneTitle").textContent="You're in, "+v.name;
+    var box=$("summary"); box.textContent=""; fillSummary(box,v);
+    showForm(false); $("doneTitle").focus();
+  }
+  $("change").addEventListener("click",function(){showForm(true)});
+
+  submitEl.addEventListener("click",async function(){
+    var v=currentVote(); if(!v.name||saving)return;
+    var note=$("note");
+    if(!db){note.className="note error"; note.textContent="Your vote didn't save: voting isn't connected. Please try again later.";return;}
+    saving=true; sync(); note.className="note"; note.textContent="Saving\u2026";
+    try{
+      var res=await db.from("toco_votes").insert(v);
+      if(res.error)throw res.error;
+      note.textContent=""; showDone(v);
+    }catch(e){
+      console.error(e); note.className="note error"; note.textContent="Your vote didn't save. Please try again.";
+    }
+    saving=false; sync();
+  });
+  sync();
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>Toco Social results</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@700;900&family=DM+Sans:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="shared.css">
+<style>
+.who{margin:0;font-size:14px;color:var(--muted);overflow-wrap:anywhere}
+.grid{display:grid;grid-template-columns:62px repeat(4,1fr);gap:6px;align-items:stretch}
+.gh{font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);text-align:center;padding:4px 0;font-weight:700}
+.gd{display:flex;flex-direction:column;justify-content:center;font-family:var(--display);font-weight:900;font-size:22px;line-height:1;text-transform:uppercase}
+.gd small{font-family:var(--body);font-weight:400;font-size:11px;color:var(--muted);text-transform:none}
+.cell{min-height:56px;border-radius:10px;border:1px solid var(--line);cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;background:var(--panel2)}
+.cell strong{font-family:var(--display);font-size:26px;line-height:1}
+.cell small{font-size:11px;color:var(--muted)}
+.cell.everyone{border-color:var(--gold);box-shadow:0 0 0 1px var(--gold) inset}
+.cell[aria-pressed="true"]{outline:2px solid var(--ink);outline-offset:1px}
+.best{display:flex;flex-direction:column;gap:8px}
+.best h3{font-size:22px;color:var(--lime)}
+.detail{padding:12px;border-radius:10px;background:var(--panel2);border:1px solid var(--line);font-size:14px;overflow-wrap:anywhere}
+.detail p{margin:0 0 4px}
+.empty{color:var(--muted);font-size:14px;margin:0}
+</style>
+</head>
+<body>
+<main class="wrap">
+
+<header class="hero">
+  <div class="kicker">Results</div>
+  <h1>Toco <span>Social</span></h1>
+  <div class="pitchline" aria-hidden="true"><button class="ball" id="ball" type="button" tabindex="-1"><svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="18" fill="#fff" stroke="#111" stroke-width="2"/><polygon points="20,11 27,16 24,24 16,24 13,16" fill="#111"/><path d="M20 11V3M27 16l8-3M24 24l5 7M16 24l-5 7M13 16l-8-3" stroke="#111" stroke-width="2" fill="none"/></svg></button></div>
+</header>
+
+<section class="card" aria-label="Replies">
+  <p class="who" id="who">Loading\u2026</p>
+  <div class="grid" id="grid"></div>
+  <div class="detail" id="detail" role="status" hidden></div>
+  <p class="note" id="note" role="status"></p>
+</section>
+
+<section class="card best" aria-labelledby="bh">
+  <h3 id="bh">Best slots</h3>
+  <div class="best" id="best"></div>
+</section>
+
+</main>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js"></script>
+<script src="config.js"></script>
+<script>
+(function(){
+  var DAYS=[
+    {k:"mon",short:"Mon",label:"Monday",date:"28 Dec"},{k:"tue",short:"Tue",label:"Tuesday",date:"29 Dec"},{k:"wed",short:"Wed",label:"Wednesday",date:"30 Dec"},
+    {k:"thu",short:"Thu",label:"Thursday",date:"31 Dec"},{k:"fri",short:"Fri",label:"Friday",date:"1 Jan"},{k:"sat",short:"Sat",label:"Saturday",date:"2 Jan"},{k:"sun",short:"Sun",label:"Sunday",date:"3 Jan"}];
+  var BANDS=[{k:"12-2",label:"12-2pm"},{k:"12-4",label:"12-4pm"},{k:"4-8",label:"4-8pm"},{k:"8+",label:"8pm+"}];
+  var TIE=["4-8","12-4","8+","12-2"];
+  var $=function(id){return document.getElementById(id)};
+  var people=[], selected=null, lastJson="", loading=false, again=false;
+  $("ball").addEventListener("click",function(){var b=$("ball");b.classList.remove("kick");void b.offsetWidth;b.classList.add("kick")});
+
+  function el(tag,cls,text){var n=document.createElement(tag); if(cls)n.className=cls; if(text!==undefined)n.textContent=text; return n}
+  function split(day,band){
+    var free=[], out=[];
+    people.forEach(function(p){((p[day]||[]).indexOf(band)>-1?free:out).push(p.name)});
+    return {free:free,out:out};
+  }
+  /* rows arrive oldest first, so the last one per name (any case) wins */
+  function latest(rows){
+    var m=new Map();
+    rows.forEach(function(r){var key=String(r.name).trim().toLowerCase(); m.delete(key); m.set(key,r)});
+    return Array.from(m.values());
+  }
+
+  function render(){
+    var n=people.length;
+    $("who").textContent=n+" replied"+(n?": "+people.map(function(p){return p.name}).join(", "):"");
+    var focused=document.activeElement&&document.activeElement.dataset.cell;
+    var grid=$("grid"); grid.textContent="";
+    grid.appendChild(el("div"));
+    BANDS.forEach(function(b){grid.appendChild(el("div","gh",b.label))});
+    DAYS.forEach(function(d){
+      var head=el("div","gd",d.short); head.appendChild(el("small","",d.date)); grid.appendChild(head);
+      BANDS.forEach(function(b){
+        var free=split(d.k,b.k).free.length, ratio=n?free/n:0, id=d.k+"|"+b.k;
+        var c=el("button","cell"); c.type="button"; c.dataset.cell=id;
+        if(n&&free===n)c.classList.add("everyone");
+        if(free)c.style.background="rgba(182,242,61,"+(ratio*0.9).toFixed(3)+")";
+        c.appendChild(el("strong","",String(free)));
+        var sm=el("small","","of "+n); c.appendChild(sm);
+        if(free)sm.style.color="var(--ink)";
+        if(ratio*0.9>=0.55){c.style.color="#0a2008"; sm.style.color="#0a2008"}
+        c.setAttribute("aria-pressed",selected===id?"true":"false");
+        c.setAttribute("aria-label",d.label+" "+b.label+": "+free+" of "+n+" free");
+        c.addEventListener("click",function(){selected=selected===id?null:id; render()});
+        grid.appendChild(c);
+        if(focused===id)c.focus();
+      });
+    });
+    var det=$("detail"); det.textContent=""; det.hidden=!selected;
+    if(selected){
+      var parts=selected.split("|");
+      var d=DAYS.filter(function(x){return x.k===parts[0]})[0];
+      var b=BANDS.filter(function(x){return x.k===parts[1]})[0];
+      var s=split(d.k,b.k);
+      det.appendChild(el("p","",d.label+" "+b.label));
+      det.appendChild(el("p","","Free: "+(s.free.join(", ")||"nobody")));
+      det.appendChild(el("p","","Can't: "+(s.out.join(", ")||"nobody")));
+    }
+    var slots=[];
+    DAYS.forEach(function(d,di){
+      BANDS.forEach(function(b){
+        var s=split(d.k,b.k);
+        if(s.free.length)slots.push({d:d,b:b,di:di,n:s.free.length,out:s.out});
+      });
+    });
+    slots.sort(function(x,y){return y.n-x.n||TIE.indexOf(x.b.k)-TIE.indexOf(y.b.k)||x.di-y.di});
+    var best=$("best"); best.textContent="";
+    if(!slots.length)best.appendChild(el("p","empty","No free times yet."));
+    slots.slice(0,3).forEach(function(s){
+      var row=el("div","pick");
+      row.appendChild(el("b","",s.d.short+" "+s.b.label+" \u00b7 "+s.n+" of "+n));
+      row.appendChild(el("span","",s.out.length?"Missing: "+s.out.join(", "):"Everyone's free"));
+      best.appendChild(row);
+    });
+  }
+
+  if(!(window.supabase&&window.SUPABASE_URL&&window.SUPABASE_ANON_KEY)){
+    $("who").textContent="Not connected: add the project URL and anon key to config.js.";
+    return;
+  }
+  var db=window.supabase.createClient(window.SUPABASE_URL,window.SUPABASE_ANON_KEY,{auth:{persistSession:false}});
+  async function load(){
+    if(loading){again=true;return}
+    loading=true;
+    try{
+      var rows=[], from=0, page=1000;
+      for(;;){
+        var res=await db.from("toco_votes").select("id,created_at,name,mon,tue,wed,thu,fri,sat,sun")
+          .order("created_at",{ascending:true}).order("id",{ascending:true}).range(from,from+page-1);
+        if(res.error)throw res.error;
+        rows=rows.concat(res.data);
+        if(res.data.length<page)break;
+        from+=page;
+      }
+      var json=JSON.stringify(rows);
+      $("note").textContent="";
+      if(json!==lastJson){lastJson=json; people=latest(rows); render()}
+    }catch(e){
+      console.error(e); $("note").textContent="Couldn't load the votes. Retrying\u2026";
+    }
+    loading=false;
+    if(again){again=false; load()}
+  }
+  db.channel("toco_votes").on("postgres_changes",{event:"*",schema:"public",table:"toco_votes"},load).subscribe();
+  setInterval(load,5000);
+  load();
+})();
+</script>
+</body>
+</html>
