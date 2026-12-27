@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>Toco Saturday time results</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@700;900&family=DM+Sans:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../shared.css">
+<style>
+.hero h1{font-size:clamp(46px,15vw,80px)}
+.lead{font-size:clamp(36px,11vw,48px);line-height:.95;color:var(--lime)}
+.who{margin:0;font-size:14px;color:var(--muted);overflow-wrap:anywhere}
+.bars{display:flex;flex-direction:column;gap:18px}
+.bar{display:flex;flex-direction:column;gap:6px}
+.barhead{display:flex;align-items:baseline;gap:10px}
+.barhead h3{font-size:30px;text-transform:none}
+.barhead span{color:var(--gold);font-weight:700;font-size:14px}
+.barhead strong{margin-left:auto;font-family:var(--display);font-size:34px;line-height:1}
+.track{height:18px;border-radius:999px;background:var(--panel2);border:1px solid var(--line);overflow:hidden}
+.fill{height:100%;background:var(--lime)}
+</style>
+</head>
+<body>
+<main class="wrap">
+
+<header class="hero">
+  <div class="kicker">Results</div>
+  <h1>Toco <span>Saturday</span></h1>
+  <p>Saturday 2 January</p>
+  <div class="pitchline" aria-hidden="true"><button class="ball" id="ball" type="button" tabindex="-1"><svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="18" fill="#fff" stroke="#111" stroke-width="2"/><polygon points="20,11 27,16 24,24 16,24 13,16" fill="#111"/><path d="M20 11V3M27 16l8-3M24 24l5 7M16 24l-5 7M13 16l-8-3" stroke="#111" stroke-width="2" fill="none"/></svg></button></div>
+</header>
+
+<section class="card" aria-labelledby="lead">
+  <h2 class="lead" id="lead" role="status">Loading…</h2>
+  <p class="who" id="who"></p>
+  <div class="bars" id="bars"></div>
+  <p class="note" id="note" role="status"></p>
+</section>
+
+</main>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js"></script>
+<script src="../config.js"></script>
+<script>
+(function(){
+  var OPTIONS=[{k:"6pm",label:"6:00pm",price:"£18 per person"},{k:"8pm",label:"8:00pm",price:"£16 per person"}];
+  var $=function(id){return document.getElementById(id)};
+  var lastJson="", loading=false, again=false;
+
+  $("ball").addEventListener("click",function(){var b=$("ball");b.classList.remove("kick");void b.offsetWidth;b.classList.add("kick")});
+
+  function el(tag,cls,text){
+    var n=document.createElement(tag);
+    if(cls)n.className=cls;
+    if(text!==undefined)n.textContent=text;
+    return n;
+  }
+
+  /* rows arrive oldest first, so the last one per name (any case) wins */
+  function latest(rows){
+    var m=new Map();
+    rows.forEach(function(r){
+      var key=String(r.name).trim().toLowerCase();
+      m.delete(key); m.set(key,r);
+    });
+    return Array.from(m.values());
+  }
+
+  function render(people){
+    var n=people.length, names={"6pm":[],"8pm":[]};
+    people.forEach(function(p){if(names[p.choice])names[p.choice].push(p.name)});
+    var diff=names["6pm"].length-names["8pm"].length;
+
+    $("lead").textContent=!n?"No votes yet":diff>0?"6:00pm leads by "+diff:diff<0?"8:00pm leads by "+(-diff):"It's a tie";
+    $("who").textContent=n+" replied";
+
+    var bars=$("bars"); bars.textContent="";
+    OPTIONS.forEach(function(o){
+      var list=names[o.k];
+      var bar=el("div","bar"), top=el("div","barhead");
+      top.appendChild(el("h3","",o.label));
+      top.appendChild(el("span","",o.price));
+      top.appendChild(el("strong","",String(list.length)));
+      var track=el("div","track"), fill=el("div","fill");
+      fill.style.width=(n?list.length/n*100:0)+"%";
+      track.appendChild(fill);
+      bar.appendChild(top); bar.appendChild(track);
+      bar.appendChild(el("p","who",list.join(", ")||"Nobody yet"));
+      bars.appendChild(bar);
+    });
+  }
+
+  if(!(window.supabase&&window.SUPABASE_URL&&window.SUPABASE_ANON_KEY)){
+    $("lead").textContent="Not connected";
+    return;
+  }
+  var db=window.supabase.createClient(window.SUPABASE_URL,window.SUPABASE_ANON_KEY,{auth:{persistSession:false}});
+
+  async function load(){
+    if(loading){again=true;return}
+    loading=true;
+    try{
+      var rows=[], from=0, page=1000;
+      for(;;){
+        var res=await db.from("saturday_votes").select("id,created_at,name,choice")
+          .order("created_at",{ascending:true}).order("id",{ascending:true}).range(from,from+page-1);
+        if(res.error)throw res.error;
+        rows=rows.concat(res.data);
+        if(res.data.length<page)break;
+        from+=page;
+      }
+      var json=JSON.stringify(rows);
+      $("note").textContent="";
+      if(json!==lastJson){lastJson=json; render(latest(rows))}
+    }catch(e){
+      console.error(e);
+      if(!lastJson)$("lead").textContent="Can't load yet";
+      $("note").textContent="Couldn't load the votes. Retrying\u2026";
+    }
+    loading=false;
+    if(again){again=false; load()}
+  }
+
+  db.channel("saturday_votes").on("postgres_changes",{event:"*",schema:"public",table:"saturday_votes"},load).subscribe();
+  setInterval(load,5000);
+  load();
+})();
+</script>
+</body>
+</html>
