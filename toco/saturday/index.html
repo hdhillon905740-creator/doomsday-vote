@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Toco Saturday time vote</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@700;900&family=DM+Sans:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../shared.css">
+<style>
+.hero h1{font-size:clamp(46px,15vw,80px)}
+.options{display:flex;flex-direction:column;gap:10px}
+.opt{width:100%;min-height:92px;padding:14px 16px;border-radius:12px;border:1px solid var(--line);background:var(--panel2);cursor:pointer;display:flex;align-items:center;justify-content:space-between;gap:12px;text-align:left;transition:background .15s,border-color .15s}
+.opt strong{font-family:var(--display);font-weight:900;font-size:44px;line-height:1}
+.opt span{color:var(--gold);font-weight:700;font-size:18px}
+.opt[aria-pressed="true"]{background:rgba(182,242,61,.2);border-color:var(--lime);box-shadow:0 0 0 1px var(--lime) inset}
+.name{width:100%;padding:14px;border-radius:10px;border:1px solid var(--line);background:var(--panel2);font-size:17px}
+.name::placeholder{color:#74a07c}
+.submit{width:100%;min-height:56px;font-size:18px}
+.done{align-items:center;text-align:center;padding:28px 16px 20px;gap:16px}
+.tick{width:84px;height:84px;border-radius:50%;background:var(--lime);color:#0a2008;display:grid;place-items:center;flex:none}
+.done h2{font-size:clamp(36px,11vw,52px);line-height:.95;max-width:100%;overflow-wrap:anywhere}
+.done h2:focus{outline:none}
+.goal{font-family:var(--display);font-weight:900;font-size:30px;color:var(--gold);letter-spacing:.06em;animation:pop .6s ease-out 1}
+@keyframes pop{0%{transform:scale(.3);opacity:0}70%{transform:scale(1.25)}100%{transform:scale(1);opacity:1}}
+.summary{align-self:stretch;display:flex;flex-direction:column;gap:8px;text-align:left}
+.done .btn{align-self:stretch}
+.note.error{color:#ffb0a3;background:rgba(224,72,56,.18);border:1px solid #e04838;border-radius:10px;padding:12px;font-weight:700;font-size:15px;text-align:center}
+</style>
+</head>
+<body>
+<main class="wrap">
+
+<header class="hero">
+  <div class="kicker">Pick a time</div>
+  <h1>Toco <span>Saturday</span></h1>
+  <p>Saturday 2 January</p>
+  <div class="pitchline" aria-hidden="true"><button class="ball" id="ball" type="button" tabindex="-1"><svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="18" fill="#fff" stroke="#111" stroke-width="2"/><polygon points="20,11 27,16 24,24 16,24 13,16" fill="#111"/><path d="M20 11V3M27 16l8-3M24 24l5 7M16 24l-5 7M13 16l-8-3" stroke="#111" stroke-width="2" fill="none"/></svg></button></div>
+</header>
+
+<section class="card" aria-labelledby="s1">
+  <div class="step"><b>1</b><h2 id="s1">What time do you prefer?</h2></div>
+  <div class="options" role="group" aria-labelledby="s1">
+    <button class="opt" type="button" data-choice="6pm" aria-pressed="false"><strong>6:00pm</strong> <span>£18 per person</span></button>
+    <button class="opt" type="button" data-choice="8pm" aria-pressed="false"><strong>8:00pm</strong> <span>£16 per person</span></button>
+  </div>
+</section>
+
+<section class="card" aria-labelledby="s2">
+  <div class="step"><b>2</b><h2 id="s2">Your name</h2></div>
+  <input class="name" id="name" type="text" placeholder="Type your name" autocomplete="given-name" maxlength="24">
+</section>
+
+<button class="btn primary submit" id="submit" type="button" disabled>Submit</button>
+<p class="note" id="note" role="status"></p>
+
+<section class="card done" id="done" aria-labelledby="doneTitle" hidden>
+  <div class="goal" aria-hidden="true">GOOOAL!</div>
+  <div class="tick" aria-hidden="true"><svg width="46" height="46" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12.5l5 5L20 6.5"/></svg></div>
+  <h2 id="doneTitle" tabindex="-1"></h2>
+  <div class="summary" id="summary"></div>
+  <button class="btn" id="change" type="button">Change my answer</button>
+</section>
+
+</main>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js"></script>
+<script src="../config.js"></script>
+<script>
+(function(){
+  var $=function(id){return document.getElementById(id)};
+  var nameEl=$("name"), submitEl=$("submit");
+  var opts=Array.from(document.querySelectorAll(".opt"));
+  var choice=null, saving=false, db=null;
+  if(window.supabase&&window.SUPABASE_URL&&window.SUPABASE_ANON_KEY){
+    db=window.supabase.createClient(window.SUPABASE_URL,window.SUPABASE_ANON_KEY,{auth:{persistSession:false}});
+  }
+  $("ball").addEventListener("click",function(){var b=$("ball");b.classList.remove("kick");void b.offsetWidth;b.classList.add("kick")});
+  function sync(){
+    opts.forEach(function(o){o.setAttribute("aria-pressed",o.dataset.choice===choice?"true":"false")});
+    submitEl.disabled=saving||!choice||!nameEl.value.trim();
+  }
+  opts.forEach(function(o){o.addEventListener("click",function(){choice=o.dataset.choice; sync()})});
+  nameEl.addEventListener("input",sync);
+  function fillSummary(box,v){
+    var card=document.querySelector('.opt[data-choice="'+v.choice+'"]');
+    box.appendChild(row(card.querySelector("strong").textContent,card.querySelector("span").textContent));
+  }
+  /* the form is every part of the page between the header and the confirmation */
+  var formParts=Array.from(document.querySelectorAll("main > :not(.hero):not(.done)"));
+  function row(label,value){
+    var r=document.createElement("div"); r.className="pick";
+    var b=document.createElement("b"); b.textContent=label;
+    var s=document.createElement("span"); s.textContent=value;
+    r.appendChild(b); r.appendChild(s); return r;
+  }
+  function showForm(show){
+    formParts.forEach(function(n){n.hidden=!show});
+    $("done").hidden=show;
+    window.scrollTo(0,0);
+  }
+  function showDone(v){
+    $("doneTitle").textContent="You're in, "+v.name;
+    var box=$("summary"); box.textContent="";
+    fillSummary(box,v);
+    showForm(false);
+    $("doneTitle").focus();
+  }
+  $("change").addEventListener("click",function(){showForm(true)});
+
+  submitEl.addEventListener("click",async function(){
+    var v={name:nameEl.value.trim(),choice:choice};
+    if(!v.name||!v.choice||saving)return;
+    var note=$("note");
+    if(!db){note.className="note error"; note.textContent="Your vote didn't save: voting isn't connected. Please try again later.";return;}
+    saving=true; sync(); note.className="note"; note.textContent="Saving\u2026";
+    try{
+      var res=await db.from("saturday_votes").insert(v);
+      if(res.error)throw res.error;
+      note.textContent="";
+      showDone(v);
+    }catch(e){
+      console.error(e);
+      note.className="note error";
+      note.textContent="Your vote didn't save. Please try again.";
+    }
+    saving=false; sync();
+  });
+  sync();
+})();
+</script>
+</body>
+</html>
